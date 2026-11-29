@@ -142,6 +142,21 @@ export const handleQuotas = async (
     let fullQuota: TSurveyQuota[] = [];
     let otherQuota: TSurveyQuota[] = [];
 
+    if (result.passedQuotas.length > 0) {
+      // The count below only sees committed links, so two responses finishing together would both read
+      // "one slot left" and both be screened in. Holding the quota rows until commit makes the second
+      // response count after the first one has committed. Ordered by id so concurrent responses lock in
+      // the same order. NO KEY UPDATE does not conflict with the FOR KEY SHARE that link inserts take.
+      const quotaIds = result.passedQuotas.map((quota) => quota.id);
+      await tx.$queryRaw`
+        SELECT q."id"
+        FROM "SurveyQuota" q
+        WHERE q."id" = ANY(${quotaIds}::text[])
+        ORDER BY q."id"
+        FOR NO KEY UPDATE
+      `;
+    }
+
     const quotaCounts =
       result.passedQuotas.length > 0
         ? await tx.responseQuotaLink.groupBy({

@@ -51,6 +51,7 @@ type MockTx = {
     count: ReturnType<typeof vi.fn>;
     groupBy: ReturnType<typeof vi.fn>;
   };
+  $queryRaw: ReturnType<typeof vi.fn>;
 };
 let mockTx: MockTx;
 const asTx = (tx: MockTx) => tx as unknown as Prisma.TransactionClient;
@@ -184,6 +185,7 @@ describe("Quota Utils", () => {
         count: vi.fn(),
         groupBy: vi.fn(),
       },
+      $queryRaw: vi.fn().mockResolvedValue([]),
     };
     prisma.$transaction = vi.fn(async (cb) => cb(mockTx));
 
